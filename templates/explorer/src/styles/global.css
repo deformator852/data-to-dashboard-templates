@@ -23,7 +23,7 @@ body {
   margin: 0;
   background: var(--surface);
   color: var(--ink);
-  font: 1rem/1.4 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+  font: 1rem/1.4 'Fira Sans Condensed', 'Arial Narrow', sans-serif;
 }
 
 h1, h2, p, dl, dd { margin: 0; overflow-wrap: anywhere; }

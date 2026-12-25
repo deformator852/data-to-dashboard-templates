@@ -18,5 +18,6 @@ The data contract is in `../../schema/`.
 | `src/lib/data.ts` | Types, and the model built from field types |
 | `src/lib/analyze.ts` | All calculations: filters, totals, time steps, groups, sorting |
 | `src/lib/format.ts` | Numbers, money, dates |
+| `src/lib/theme.ts` | Light and dark theme |
 | `src/scripts/dashboard.ts` | Builds the page, reacts to filters |
 | `src/scripts/charts.ts` | Chart.js setup |

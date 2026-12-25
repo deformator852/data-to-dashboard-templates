@@ -6,17 +6,33 @@ Website templates for the n8n workflow that turns a Google Sheet into a dashboar
 
 Copy the link and paste it into `templateUrl` in the **Settings** node, then run the workflow. The site keeps its address.
 
-| Template | What it is | Link for `templateUrl` |
+| Template | Good for | Link for `templateUrl` |
 |---|---|---|
-| [`dashboard`](templates/dashboard) | The default. Key numbers, charts, filters and a searchable table. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/dashboard.v1.json` |
+| [`dashboard`](#dashboard) (default) | An overview at a glance: key numbers, charts, filters and a table. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/dashboard.v1.json` |
+| [`report`](#report) | A page to read, print or send as a PDF: the main result in one line, a trend and rankings with shares. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/report.v1.json` |
+| [`explorer`](#explorer) | Daily work with many records: search, filters with counts, a large table and a card for every record. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/explorer.v1.json` |
+
+Every template has a light and a dark theme. It follows the visitor's system, and a button switches it. All screenshots show synthetic data.
 
 ### dashboard
 
-The same template with 5,000 orders and with 12 projects. All data is synthetic.
-
-| 27 columns, three currencies | 5 columns |
+| Light | Dark |
 |---|---|
-| ![Dashboard of a large orders table](templates/dashboard/screenshots/large.png) | ![Dashboard of a small projects table](templates/dashboard/screenshots/small.png) |
+| ![Dashboard template, light](templates/dashboard/screenshots/large.png) | ![Dashboard template, dark](templates/dashboard/screenshots/large-dark.png) |
+
+It adapts to the sheet: [the same template with 12 projects and 5 columns](templates/dashboard/screenshots/small.png).
+
+### report
+
+| Light | Dark |
+|---|---|
+| ![Report template, light](templates/report/screenshots/large.png) | ![Report template, dark](templates/report/screenshots/large-dark.png) |
+
+### explorer
+
+| Light | Dark |
+|---|---|
+| ![Explorer template, light](templates/explorer/screenshots/large.png) | ![Explorer template, dark](templates/explorer/screenshots/large-dark.png) |
 
 ## Need a private or custom dashboard?
 
@@ -44,6 +60,8 @@ A template is code that Vercel builds in your account, so only use templates you
 
 Rules for all templates:
 
+- `src/lib/` is the same in every template: calculations, formatting and the theme. Change it in all of them, `make test` compares the copies.
+- Light and dark theme: colors are `light-dark()` tokens in `global.css`.
 - Do not rely on column names, only on field types and roles. Any role can be missing.
 - Every page has `<meta name="robots" content="noindex, nofollow" />`, because the data often belongs to a business. This keeps the site out of search results, but it does not restrict access.
 - Plain CSS only: custom properties, Flexbox, Grid, media queries. No Tailwind.

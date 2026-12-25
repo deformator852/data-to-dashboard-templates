@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aggregate, applyFilters, breakdown, periodOptions, searchRows, sortRows, trend } from '../src/lib/analyze.ts';
+import { aggregate, applyFilters, breakdown, currencies, periodOptions, searchRows, sortRows, trend } from '../src/lib/analyze.ts';
 import { createModel } from '../src/lib/data.ts';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -96,4 +96,12 @@ test('table: sorting keeps empty cells last, search needs every word', () => {
   }
   assert.equal(searchRows(large.rows, 'so-100001').length, 1);
   assert.equal(searchRows(large.rows, 'so-100001 nowhere').length, 0);
+});
+
+test('currencies: the most frequent first, none without the column', () => {
+  const count = (code) => source.filter((r) => r.Currency === code).length;
+  const codes = currencies(large);
+  assert.equal(codes.length, 3);
+  assert.ok(count(codes[0]) >= count(codes[1]) && count(codes[1]) >= count(codes[2]));
+  assert.deepEqual(currencies(small), []);
 });
