@@ -10,6 +10,17 @@ Copy the link and paste it into `templateUrl` in the **Settings** node, then run
 |---|---|---|
 | [`dashboard`](templates/dashboard) | The default. Key numbers, charts, filters and a searchable table. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/dashboard.v1.json` |
 
+## Need a private or custom dashboard?
+
+The free version makes a **public** site: anyone with the link can see the published data. Access can be restricted, for example with a password or a login for your team.
+
+I can set that up for you, or adapt the dashboard to your business: your own design, other data sources such as a CRM or a database, extra charts and metrics, or many companies in one workflow.
+
+- LinkedIn: [nikita-kostenko141](https://www.linkedin.com/in/nikita-kostenko141/)
+- Telegram: [@ghoilcsd](https://t.me/ghoilcsd)
+- Email: [kostneko30@gmail.com](mailto:kostneko30@gmail.com)
+- GitHub: [deformator852](https://github.com/deformator852)
+
 ## Use your own template
 
 Fork this repository, change a template or add one as described below, and paste the link to your file from `releases/`. The address of the file's page on GitHub works too.
