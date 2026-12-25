@@ -12,7 +12,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@fontsource-variable/sofia-sans-semi-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "astro": "^7.5.0",
     "chart.js": "^4.6.3"
   },

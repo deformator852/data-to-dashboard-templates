@@ -77,7 +77,9 @@ function start(data: DashboardData) {
 
   function renderLead(previous: Cell[][] | null) {
     const value = aggregate(current, measure);
-    const count = `${formatNumber(current.length)} ${current.length === 1 ? 'record' : 'records'}`;
+    // An average only comes from the records that have a value.
+    const counted = measure?.aggregate === 'average' && value !== null ? current.filter((r) => r[measure!.index] !== null).length : current.length;
+    const count = `${formatNumber(counted)} ${counted === 1 ? 'record' : 'records'}`;
     if (!current.length) {
       $('headline').textContent = 'No records in this period';
     } else if (!measure) {

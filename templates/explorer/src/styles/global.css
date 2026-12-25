@@ -23,11 +23,11 @@ body {
   margin: 0;
   background: var(--surface);
   color: var(--ink);
-  font: 1rem/1.4 'Sofia Sans Semi Condensed Variable', 'Arial Narrow', sans-serif;
+  font: 1rem/1.4 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
 }
 
 h1, h2, p, dl, dd { margin: 0; overflow-wrap: anywhere; }
-h1 { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
+h1 { font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
 
 header {
   display: flex;
@@ -63,7 +63,7 @@ aside { overflow-y: auto; padding: 1.25rem; background: var(--panel); }
 #selects { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
 
 fieldset { min-width: 0; margin: 1.5rem 0 0; padding: 0; border: 0; }
-legend { padding: 0; margin-bottom: 0.375rem; font-weight: 700; }
+legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
 /* The bar behind a value shows how many records it has: the list is a filter and a chart at once. */
 .option {
   position: relative;
@@ -106,12 +106,12 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overf
 button.figure:hover { background: var(--panel); }
 .figure[aria-pressed='true'] { border-bottom-color: var(--accent); }
 .label { color: var(--ink-2); font-size: 0.9375rem; }
-.value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.value { font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
 #timeline { position: relative; flex: none; height: 9.5rem; margin: 0.75rem 1.25rem 0; }
 
 .bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.375rem 1rem; min-height: 2.75rem; padding: 0.375rem 1.25rem; }
-#count { font-weight: 700; }
+#count { font-weight: 600; }
 #chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .chip { padding: 0.0625rem 0.625rem; border-color: transparent; background: var(--tint); font-size: 0.9375rem; }
 
@@ -119,7 +119,7 @@ button.figure:hover { background: var(--panel); }
 table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 0.9375rem; }
 th, td { padding: 0.3125rem 0.75rem; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--rule); background: var(--surface); }
 td { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; }
-th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--ink-2); font-weight: 500; }
+th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--ink-2); font-weight: 400; }
 /* The first column stays in view, so a wide row can always be recognized. */
 th:first-child, td:first-child { position: sticky; left: 0; padding-left: 1.25rem; box-shadow: 1px 0 0 var(--rule); }
 th:first-child { z-index: 2; }

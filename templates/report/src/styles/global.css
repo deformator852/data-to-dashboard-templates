@@ -117,7 +117,8 @@ small { display: block; color: var(--ink-2); font-size: 0.8125rem; }
   #headline { font-size: 26pt; }
   .part { --side: 42mm; gap: 6mm; margin-bottom: 9mm; }
   .part:not(.records), tr { break-inside: avoid; }
-  .plot { height: 60mm; }
-  .plot canvas { max-width: 100%; }
+  /* The canvas keeps the size it had on the screen, so it is scaled as an image. */
+  .plot { height: auto; }
+  .plot canvas { width: 100% !important; height: auto !important; }
   .bar { print-color-adjust: exact; }
 }
