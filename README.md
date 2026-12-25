@@ -26,6 +26,7 @@ A template is code that Vercel builds in your account, so only use templates you
 Rules for all templates:
 
 - Do not rely on column names, only on field types and roles. Any role can be missing.
+- Every page has `<meta name="robots" content="noindex, nofollow" />`, because the data often belongs to a business. This keeps the site out of search results, but it does not restrict access.
 - Plain CSS only: custom properties, Flexbox, Grid, media queries. No Tailwind.
 - React only for components that need it. One charting library per template.
 
