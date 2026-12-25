@@ -14,8 +14,6 @@ Copy the link and paste it into `templateUrl` in the **Settings** node, then run
 
 Fork this repository, change a template or add one as described below, and paste the link to your file from `releases/`. The address of the file's page on GitHub works too.
 
-**Private repository.** Create a [fine-grained token](https://github.com/settings/personal-access-tokens) that can only read this one repository (Contents: Read-only). In the **Download template** node, set Authentication to *Generic Credential Type* → *Bearer Auth* and save the token there. Never put the token in the link or in the Settings node.
-
 A template is code that Vercel builds in your account, so only use templates you trust.
 
 ## Add a template
