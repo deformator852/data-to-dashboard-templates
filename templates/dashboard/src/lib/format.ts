@@ -36,3 +36,14 @@ export function formatCell(value: Cell, column: Column, currency?: string): stri
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return typeof value === 'number' ? formatNumber(value, column, currency) : String(value);
 }
+
+/** The name of a measure on its own. Without a measure it is the count of rows. */
+export function measureName(m?: Column) {
+  if (!m) return 'Number of records';
+  if (m.aggregate === 'average') return /average|avg|mean/i.test(m.label) ? m.label : `Average ${m.label}`;
+  return m.label;
+}
+
+/** For big type: cents do not matter in a big number and would not fit. */
+export const formatHeadline = (value: number, m?: Column, currency?: string) =>
+  formatNumber(Math.abs(value) >= 1000 ? Math.round(value) : value, m, currency, Math.abs(value) >= 1_000_000);

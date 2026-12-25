@@ -6,6 +6,7 @@ import {
 import type { Point, Step } from '../lib/analyze.ts';
 import type { Column } from '../lib/data.ts';
 import { formatDate, formatNumber } from '../lib/format.ts';
+import { color } from '../lib/theme.ts';
 
 Chart.register(
   BarController, BarElement, CategoryScale, Filler, LinearScale,
@@ -20,7 +21,6 @@ export interface ChartInput {
   currency?: string;
 }
 
-const theme = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const shorten = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
 const crosshair: Plugin = {
@@ -29,7 +29,7 @@ const crosshair: Plugin = {
     const active = tooltip?.getActiveElements()[0];
     if (!active) return;
     ctx.save();
-    ctx.strokeStyle = theme('--axis');
+    ctx.strokeStyle = color('--axis');
     ctx.beginPath();
     ctx.moveTo(active.element.x, chartArea.top);
     ctx.lineTo(active.element.x, chartArea.bottom);
@@ -39,9 +39,9 @@ const crosshair: Plugin = {
 };
 
 export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, currency }: ChartInput): Chart {
-  const series = theme('--series-1');
-  const surface = theme('--surface');
-  const ink = theme('--ink-2');
+  const series = color('--series-1');
+  const surface = color('--surface');
+  const ink = color('--ink-2');
   const isLine = step !== undefined;
   const largest = Math.max(...points.map((p) => Math.abs(p.value ?? 0)));
   const format = (v: number, compact = false) => formatNumber(v, measure, currency, compact);
@@ -49,7 +49,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
   const valueScale = {
     beginAtZero: true,
     border: { display: false },
-    grid: { color: theme('--grid') },
+    grid: { color: color('--grid') },
     ticks: {
       color: ink,
       maxTicksLimit: isLine ? 6 : 5,
@@ -58,7 +58,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
     },
   };
   const labelScale = {
-    border: { color: theme('--axis') },
+    border: { color: color('--axis') },
     grid: { display: false },
     ticks: {
       color: ink,
@@ -85,7 +85,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
               borderColor: series,
               borderWidth: 2,
               borderJoinStyle: 'round',
-              backgroundColor: `${series}1a`,
+              backgroundColor: color('--series-1-fill'),
               fill: 'origin',
               pointRadius: points.length <= 31 ? 4 : 0,
               pointHoverRadius: 5,
@@ -98,7 +98,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
           : {
               data: points.map((p) => p.value),
               backgroundColor: series,
-              hoverBackgroundColor: theme('--series-1-hover'),
+              hoverBackgroundColor: color('--series-1-hover'),
               maxBarThickness: 24,
               borderRadius: 4,
             },
@@ -114,7 +114,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
       plugins: {
         tooltip: {
           displayColors: false,
-          backgroundColor: theme('--ink'),
+          backgroundColor: color('--ink'),
           titleColor: surface,
           bodyColor: surface,
           padding: 10,

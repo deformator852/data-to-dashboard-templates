@@ -1,0 +1,20 @@
+{
+  "name": "d2d-template-report",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": "24.x || 26.x"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "astro": "^7.5.0",
+    "chart.js": "^4.6.3"
+  },
+  "private": true
+}

@@ -15,6 +15,12 @@ const { title, description, lastUpdated } = data.dashboard;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
@@ -25,9 +31,12 @@ const { title, description, lastUpdated } = data.dashboard;
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
-      <p class="updated">
-        Updated <time datetime={lastUpdated}>{formatTimestamp(lastUpdated)}</time>
-      </p>
+      <div class="side">
+        <p class="updated">
+          Updated <time datetime={lastUpdated}>{formatTimestamp(lastUpdated)}</time>
+        </p>
+        <button id="theme" type="button" hidden></button>
+      </div>
     </header>
     <p id="loading" class="empty" role="status">Loading data…</p>
     <noscript><p class="empty">This dashboard needs JavaScript.</p></noscript>

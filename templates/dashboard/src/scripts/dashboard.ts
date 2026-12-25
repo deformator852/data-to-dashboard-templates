@@ -1,11 +1,13 @@
 // Builds the page from data.json. Nothing here knows the names of the columns: what to show follows from the types.
 import type { Chart } from 'chart.js';
 import {
-  aggregate, applyFilters, breakdown, distinct, periodOptions, searchRows, sortRows, trend,
+  aggregate, applyFilters, breakdown, currencies, distinct, periodOptions, searchRows, sortRows, trend,
   type Filters, type Point, type Step,
 } from '../lib/analyze.ts';
 import { createModel, type Cell, type Column, type DashboardData } from '../lib/data.ts';
-import { formatCell, formatDate, formatNumber } from '../lib/format.ts';
+import { byId as $, el, select } from '../lib/dom.ts';
+import { formatCell, formatDate, formatHeadline, formatNumber, measureName } from '../lib/format.ts';
+import { setupTheme } from '../lib/theme.ts';
 import { drawChart } from './charts.ts';
 
 const FILTER_MIN_ROWS = 20; // below this a filter only gets in the way
@@ -14,25 +16,7 @@ const MAX_OPTIONS = 100;
 const MAX_KPIS = 6;
 const PAGE_SIZE = 50;
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-/** Values from the sheet only ever become text nodes, never HTML. */
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function select(label: string, options: { value: string; label: string }[], onChange: (value: string) => void, value = options[0].value) {
-  const control = el('select', { onchange: () => onChange(control.value) });
-  control.append(...options.map((o) => el('option', { value: o.value }, o.label)));
-  control.value = value;
-  return el('label', { className: 'filter' }, el('span', {}, label), control);
-}
+let redraw = () => {};
 
 function start(data: DashboardData) {
   const model = createModel(data);
@@ -44,16 +28,6 @@ function start(data: DashboardData) {
   let page = 0;
   let charts: Chart[] = [];
 
-  const measureName = (m?: Column) => {
-    if (!m) return 'Number of records';
-    if (m.aggregate === 'average') return /average|avg|mean/i.test(m.label) ? m.label : `Average ${m.label}`;
-    return m.label;
-  };
-
-  // Cents do not matter in a big number and would not fit on the card.
-  const formatHeadline = (value: number, m?: Column) =>
-    formatNumber(Math.abs(value) >= 1000 ? Math.round(value) : value, m, filters.currency, Math.abs(value) >= 1_000_000);
-
   function renderFilters() {
     const bar = $('filters');
     const controls: HTMLElement[] = [];
@@ -63,14 +37,10 @@ function start(data: DashboardData) {
     if (periods.length) controls.push(select('Period', periods, (v) => { filters.period = v; update(); }));
 
     if (currency) {
-      const codes = distinct(rows, currency)
-        .map((code) => ({ code, count: rows.filter((r) => r[currency.index] === code).length }))
-        .sort((a, b) => b.count - a.count);
-      filters.currency = codes[0].code;
-      if (codes.length > 1) {
-        // No "all" option: amounts in different currencies cannot be added up.
-        controls.push(select(currency.label, codes.map(({ code }) => ({ value: code, label: code })), (v) => { filters.currency = v; update(); }));
-      }
+      const codes = currencies(model);
+      filters.currency = codes[0];
+      // No "all" option: amounts in different currencies cannot be added up.
+      if (codes.length > 1) controls.push(select(currency.label, codes.map((code) => ({ value: code, label: code })), (v) => { filters.currency = v; update(); }));
     }
 
     if (enough) {
@@ -106,7 +76,7 @@ function start(data: DashboardData) {
       const value = aggregate(current, m);
       const card = el('div', { className: 'card', title: m?.description ?? '' },
         el('dt', {}, m ? measureName(m) : 'Records'),
-        el('dd', {}, value === null ? '–' : formatHeadline(value, m)));
+        el('dd', {}, value === null ? '–' : formatHeadline(value, m, filters.currency)));
       const before = previous && aggregate(previous, m);
       if (value !== null && before) {
         const change = (value - before) / Math.abs(before);
@@ -212,13 +182,15 @@ function start(data: DashboardData) {
   });
   $('prev').addEventListener('click', () => { page -= 1; renderTable(); });
   $('next').addEventListener('click', () => { page += 1; renderTable(); });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
 
   renderFilters();
   update();
   $('loading').hidden = true;
   $('dashboard').hidden = false;
+  redraw = () => renderCharts(tableRows);
 }
+
+setupTheme($('theme'), () => redraw());
 
 try {
   const response = await fetch(document.body.dataset.source!);

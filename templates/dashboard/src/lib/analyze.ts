@@ -1,4 +1,4 @@
-// All calculations of the dashboard. Pure functions without any DOM, covered by tests in n8n/test.
+// All calculations. Pure functions without any DOM, covered by the tests of the dashboard template.
 import type { Cell, Column, Model } from './data.ts';
 
 const DAY = 86_400_000;
@@ -39,6 +39,17 @@ export function distinct(rows: Cell[][], column: Column): string[] {
   const values = new Set<string>();
   for (const row of rows) if (row[column.index] !== null) values.add(String(row[column.index]));
   return [...values].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+/** Currency codes of the rows, the most frequent first. Amounts in different currencies are never added up. */
+export function currencies({ rows, currency }: Model): string[] {
+  if (!currency) return [];
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const code = row[currency.index];
+    if (code !== null) counts.set(String(code), (counts.get(String(code)) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([code]) => code);
 }
 
 export function dateRange(model: Model): { min: number; max: number } | null {

@@ -1,0 +1,64 @@
+---
+import '@fontsource-variable/literata';
+import '../styles/global.css';
+import raw from '../data/data.json';
+import { createModel, type DashboardData } from '../lib/data';
+import { formatTimestamp } from '../lib/format';
+
+const data = raw as unknown as DashboardData;
+createModel(data); // fails the build early if the version does not match
+const { title, description, lastUpdated } = data.dashboard;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body data-source={`/data.json?v=${Date.parse(lastUpdated)}`}>
+    <header>
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+        <p>Updated <time datetime={lastUpdated}>{formatTimestamp(lastUpdated)}</time></p>
+      </div>
+      <div class="actions">
+        <button id="print" type="button" hidden>Print or save as PDF</button>
+        <button id="theme" type="button" hidden></button>
+      </div>
+    </header>
+    <p id="loading" role="status">Loading data…</p>
+    <noscript><p>This report needs JavaScript.</p></noscript>
+    <main id="report" hidden>
+      <div id="filters" class="filters"></div>
+      <div class="lead" aria-live="polite">
+        <p id="headline"></p>
+        <p id="context"></p>
+      </div>
+      <div id="parts"></div>
+      <section id="records" class="part records">
+        <div class="side"><h2>Records</h2><p id="count"></p></div>
+        <div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Records table">
+            <table><thead id="head"></thead><tbody id="body"></tbody></table>
+          </div>
+          <button id="more" type="button"></button>
+        </div>
+      </section>
+    </main>
+    <script>
+      import '../scripts/report';
+    </script>
+  </body>
+</html>
