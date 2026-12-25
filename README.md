@@ -10,6 +10,14 @@ Copy the link and paste it into `templateUrl` in the **Settings** node, then run
 |---|---|---|
 | [`dashboard`](templates/dashboard) | The default. Key numbers, charts, filters and a searchable table. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/dashboard.v1.json` |
 
+### dashboard
+
+The same template with 5,000 orders and with 12 projects. All data is synthetic.
+
+| 27 columns, three currencies | 5 columns |
+|---|---|
+| ![Dashboard of a large orders table](templates/dashboard/screenshots/large.png) | ![Dashboard of a small projects table](templates/dashboard/screenshots/small.png) |
+
 ## Need a private or custom dashboard?
 
 The free version makes a **public** site: anyone with the link can see the published data. Access can be restricted, for example with a password or a login for your team.
@@ -31,7 +39,7 @@ A template is code that Vercel builds in your account, so only use templates you
 
 1. Create `templates/<name>/` (lowercase letters, digits and dashes). It is a standalone Astro project with its own `package.json` and lockfile.
 2. Read the data from `src/data/data.json`. The workflow replaces this file with the real data. Its shape is described in [`schema/`](schema).
-3. Run `make pack` and add the template to the table above.
+3. Run `make pack`, add the template to the table above, and put screenshots with synthetic data into `templates/<name>/screenshots/`.
 4. Run `make test`, then commit the template together with `releases/`.
 
 Rules for all templates:
