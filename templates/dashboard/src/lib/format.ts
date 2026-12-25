@@ -1,0 +1,38 @@
+import type { Cell, Column } from './data.ts';
+import type { Step } from './analyze.ts';
+
+const LOCALE = 'en-US';
+
+export function formatDate(iso: string, step: Step = 'day') {
+  const options: Intl.DateTimeFormatOptions =
+    step === 'year' ? { year: 'numeric' }
+    : step === 'month' ? { month: 'short', year: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' };
+  // UTC, so that the day never shifts with the reader's time zone.
+  const text = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: 'UTC' }).format(new Date(iso));
+  return step === 'week' ? `Week of ${text}` : text;
+}
+
+export const formatTimestamp = (iso: string) =>
+  `${new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
+
+/** Formats a number the way its field type needs. Without a field it is a plain count. */
+export function formatNumber(value: number, field?: Pick<Column, 'type' | 'currency'>, currency?: string, compact = false) {
+  const options: Intl.NumberFormatOptions = compact
+    ? { notation: 'compact', maximumFractionDigits: 1 }
+    : { maximumFractionDigits: 2 };
+  if (field?.type === 'percent') {
+    return new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 }).format(value);
+  }
+  const code = field?.type === 'money' ? (currency ?? field.currency) : undefined;
+  if (code) Object.assign(options, { style: 'currency', currency: code });
+  if (field?.type === 'money' && !compact) options.minimumFractionDigits = Number.isInteger(value) ? 0 : 2;
+  return new Intl.NumberFormat(LOCALE, options).format(value);
+}
+
+export function formatCell(value: Cell, column: Column, currency?: string): string {
+  if (value === null) return '–';
+  if (column.type === 'date') return formatDate(String(value));
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return typeof value === 'number' ? formatNumber(value, column, currency) : String(value);
+}

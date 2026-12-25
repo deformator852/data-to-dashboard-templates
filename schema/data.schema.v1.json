@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data.schema.v1.json",
+  "title": "Self-describing data.json, version 1",
+  "description": "Typed fields plus rows. The template decides from the types what to show and calculates everything itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "dashboard", "fields", "layout", "rows"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "lastUpdated"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 200 },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    },
+    "fields": {
+      "description": "Columns of the table, in display order.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "type"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^f[0-9]+$" },
+          "label": { "description": "Readable name of the column.", "type": "string", "minLength": 1 },
+          "description": { "description": "One sentence about the column, shown as a caption.", "type": "string", "minLength": 1, "maxLength": 160 },
+          "type": { "enum": ["date", "money", "number", "percent", "category", "text", "boolean"] },
+          "aggregate": { "description": "Present only on measures.", "enum": ["sum", "average"] },
+          "chartTitle": { "description": "Title of the chart over time. Only on measures.", "type": "string", "minLength": 1, "maxLength": 80 },
+          "currency": { "description": "Money fields, unless layout.currency is set.", "type": "string", "pattern": "^[A-Z]{3}$" }
+        }
+      }
+    },
+    "layout": {
+      "description": "Keys of the fields with a special role. Everything is optional.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimensions"],
+      "properties": {
+        "date": { "type": "string" },
+        "measure": { "type": "string" },
+        "currency": { "description": "Field with the currency code of each row.", "type": "string" },
+        "dimensions": { "description": "Fields to group and filter by, the most useful first.", "type": "array", "maxItems": 4, "items": { "type": "string" } }
+      }
+    },
+    "rows": {
+      "description": "One array per row, in the order of fields. null is an empty or unreadable cell. Dates are YYYY-MM-DD, percents are fractions.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": { "type": "array", "items": { "type": ["string", "number", "boolean", "null"] } }
+    }
+  }
+}

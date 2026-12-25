@@ -1,0 +1,46 @@
+# Templates for "Google Sheets → live dashboard"
+
+Website templates for the n8n workflow that turns a Google Sheet into a dashboard on Vercel.
+
+## Choose a template
+
+Copy the link and paste it into `templateUrl` in the **Settings** node, then run the workflow. The site keeps its address.
+
+| Template | What it is | Link for `templateUrl` |
+|---|---|---|
+| [`dashboard`](templates/dashboard) | The default. Key numbers, charts, filters and a searchable table. | `https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/dashboard.v1.json` |
+
+## Use your own template
+
+Fork this repository, change a template or add one as described below, and paste the link to your file from `releases/`. The address of the file's page on GitHub works too.
+
+**Private repository.** Create a [fine-grained token](https://github.com/settings/personal-access-tokens) that can only read this one repository (Contents: Read-only). In the **Download template** node, set Authentication to *Generic Credential Type* → *Bearer Auth* and save the token there. Never put the token in the link or in the Settings node.
+
+A template is code that Vercel builds in your account, so only use templates you trust.
+
+## Add a template
+
+1. Create `templates/<name>/` (lowercase letters, digits and dashes). It is a standalone Astro project with its own `package.json` and lockfile.
+2. Read the data from `src/data/data.json`. The workflow replaces this file with the real data. Its shape is described in [`schema/`](schema).
+3. Run `make pack` and add the template to the table above.
+4. Run `make test`, then commit the template together with `releases/`.
+
+Rules for all templates:
+
+- Do not rely on column names, only on field types and roles. Any role can be missing.
+- Plain CSS only: custom properties, Flexbox, Grid, media queries. No Tailwind.
+- React only for components that need it. One charting library per template.
+
+⚠️ The workflow downloads `releases/` on every run, so a push to `main` reaches all users of a template. A breaking change needs a new file name (`.v2.json`), and the old file has to stay.
+
+## Development
+
+You need Node 26 (`.node-version`).
+
+```sh
+make install         # TEMPLATE=dashboard by default
+make dev             # http://localhost:4321
+make build
+make pack            # after any change
+make test
+```

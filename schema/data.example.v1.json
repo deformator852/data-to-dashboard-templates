@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "dashboard": {
+    "title": "Sales Overview",
+    "description": "Business performance",
+    "lastUpdated": "2026-12-11T12:00:00.000Z"
+  },
+  "fields": [
+    { "key": "f1", "label": "Date", "description": "Day of the sales.", "type": "date" },
+    { "key": "f2", "label": "Category", "description": "Product that was sold.", "type": "category" },
+    { "key": "f3", "label": "Revenue", "type": "money", "aggregate": "sum", "chartTitle": "Revenue over time", "currency": "USD" },
+    { "key": "f4", "label": "Orders", "type": "number", "aggregate": "sum" },
+    { "key": "f5", "label": "Status", "type": "category" }
+  ],
+  "layout": { "date": "f1", "measure": "f3", "dimensions": ["f2", "f5"] },
+  "rows": [
+    ["2026-12-01", "Product A", 1200, 15, "Paid"],
+    ["2026-12-02", "Product B", 850, 10, "Paid"],
+    ["2026-12-03", "Product A", 1600, 20, "Paid"],
+    ["2026-12-04", "Product C", 400, 5, "Pending"]
+  ]
+}

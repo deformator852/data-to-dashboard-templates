@@ -1,0 +1,17 @@
+# generated for the local stand
+.local/
+
+# env
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+dist/
+.astro/
+npm-debug.log*
+
+# editors / OS
+.idea/
+.DS_Store
