@@ -76,6 +76,7 @@ You need Node 26 (`.node-version`).
 ```sh
 make install         # TEMPLATE=dashboard by default
 make dev             # http://localhost:4321
+make demo            # all templates with 5,000 synthetic records, http://localhost:4300
 make build
 make pack            # after any change
 make test

@@ -112,6 +112,10 @@ summary { width: fit-content; color: var(--ink-2); cursor: pointer; }
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--grid); }
 td { overflow-wrap: anywhere; min-width: 7rem; }
+/* The records keep readable columns and scroll sideways, the first column stays in place. */
+.tall table { width: max-content; min-width: 100%; }
+.tall td { min-width: 0; max-width: 18rem; }
+.tall td:first-child { position: sticky; left: 0; background: var(--surface); }
 th {
   position: sticky;
   top: 0;
@@ -120,6 +124,8 @@ th {
   font-weight: 500;
   white-space: nowrap;
 }
+.tall th { z-index: 1; }
+.tall th:first-child { left: 0; z-index: 2; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .num, .nowrap { white-space: nowrap; }
 
@@ -128,6 +134,7 @@ th button { padding: 0; border: 0; background: none; color: inherit; font-weight
 .table-top, .table-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .table-top { margin-bottom: 0.75rem; }
 .table-top h2 { margin: 0; }
+#sideways { margin-right: auto; color: var(--ink-2); font-size: 0.875rem; }
 .table-bottom { margin-top: 0.75rem; min-height: 2rem; font-size: 0.875rem; color: var(--ink-2); }
 #pager { display: flex; gap: 0.5rem; }
 

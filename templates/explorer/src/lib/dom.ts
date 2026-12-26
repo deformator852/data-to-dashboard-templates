@@ -17,3 +17,15 @@ export function select(label: string, options: { value: string; label: string }[
   control.value = value;
   return el('label', { className: 'filter' }, el('span', {}, label), control);
 }
+
+/** Marks a table that has more columns to the right, so that CSS can show it. `onChange` tells if it scrolls at all. */
+export function watchOverflow(box: HTMLElement, onChange: (scrolls: boolean) => void = () => {}) {
+  const check = () => {
+    box.toggleAttribute('data-more', box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    onChange(box.scrollWidth > box.clientWidth + 1);
+  };
+  box.addEventListener('scroll', check, { passive: true });
+  const observer = new ResizeObserver(check);
+  observer.observe(box);
+  observer.observe(box.firstElementChild!);
+}

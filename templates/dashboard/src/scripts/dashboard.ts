@@ -5,7 +5,7 @@ import {
   type Filters, type Point, type Step,
 } from '../lib/analyze.ts';
 import { createModel, type Cell, type Column, type DashboardData } from '../lib/data.ts';
-import { byId as $, el, select } from '../lib/dom.ts';
+import { byId as $, el, select, watchOverflow } from '../lib/dom.ts';
 import { formatCell, formatDate, formatHeadline, formatNumber, measureName } from '../lib/format.ts';
 import { setupTheme } from '../lib/theme.ts';
 import { drawChart } from './charts.ts';
@@ -185,6 +185,8 @@ function start(data: DashboardData) {
 
   renderFilters();
   update();
+  $('sideways').textContent = `Scroll sideways to see all ${columns.length} columns`;
+  watchOverflow($('records-table'), (scrolls) => { $('sideways').hidden = !scrolls; });
   $('loading').hidden = true;
   $('dashboard').hidden = false;
   redraw = () => renderCharts(tableRows);

@@ -93,9 +93,14 @@ small { display: block; color: var(--ink-2); font-size: 0.8125rem; }
 .bar.negative { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
 
 .records { display: block; }
-.records .side { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
-.records table { font-size: 0.875rem; }
-.records td { min-width: 7rem; overflow-wrap: anywhere; }
+.records .side { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin-bottom: 0.5rem; }
+.records table { width: max-content; min-width: 100%; font-size: 0.875rem; }
+.records :is(th, td):not(:last-child) { padding-right: 1.5rem; }
+.records td { max-width: 18rem; overflow-wrap: anywhere; }
+/* The first column stays in place, the others fade out at the edge while there are more of them. */
+.records th:first-child, .records td:first-child { position: sticky; left: 0; background: var(--page); }
+#sideways { margin-left: auto; }
+.table-scroll[data-more] { mask-image: linear-gradient(to left, transparent, #000 5rem); }
 .records thead th { white-space: nowrap; }
 .table-scroll { overflow: auto; }
 .table-scroll.short { max-height: 20rem; }
@@ -109,6 +114,7 @@ small { display: block; color: var(--ink-2); font-size: 0.8125rem; }
   .filter { flex: 1 1 9rem; flex-direction: column; align-items: stretch; gap: 0.25rem; }
   .filter select { max-width: none; }
   .track { width: 28%; }
+  #sideways { margin-left: 0; }
 }
 
 @media print {
@@ -123,4 +129,7 @@ small { display: block; color: var(--ink-2); font-size: 0.8125rem; }
   .plot { height: auto; }
   .plot canvas { width: 100% !important; height: auto !important; }
   .bar { print-color-adjust: exact; }
+  #sideways { display: none; }
+  .records table { width: 100%; }
+  .table-scroll { mask-image: none !important; }
 }
