@@ -3,12 +3,20 @@
 const root = document.documentElement;
 const system = matchMedia('(prefers-color-scheme: dark)');
 
+const icon = (shapes: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
+const SUN = icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+const MOON = icon('<path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11Z"/>');
+
 const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : system.matches);
 
-/** `onChange` redraws what CSS cannot recolor, such as a canvas. */
+/** The icon shows the theme that the button turns on. `onChange` redraws what CSS cannot recolor, such as a canvas. */
 export function setupTheme(button: HTMLElement, onChange: () => void) {
   const refresh = () => {
-    button.textContent = isDark() ? 'Light theme' : 'Dark theme';
+    const label = isDark() ? 'Switch to light theme' : 'Switch to dark theme';
+    button.innerHTML = isDark() ? SUN : MOON;
+    button.title = label;
+    button.setAttribute('aria-label', label);
     button.hidden = false;
     onChange();
   };

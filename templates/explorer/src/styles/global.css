@@ -51,6 +51,8 @@ select, input[type='search'], button {
 }
 button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
+#theme { padding: 0.3rem; }
+#theme svg { display: block; width: 1lh; height: 1lh; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .link { padding: 0.25rem 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 

@@ -45,6 +45,8 @@ select, button {
   cursor: pointer;
 }
 button:hover, select:hover { background: var(--rule); }
+#theme { padding: 0.45rem; }
+#theme svg { display: block; width: 1lh; height: 1lh; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; }
