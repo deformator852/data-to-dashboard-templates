@@ -2,11 +2,12 @@
 import type { Chart } from 'chart.js';
 import {
   aggregate, applyFilters, currencies, distinct, periodOptions, searchRows, sortRows, trend,
-  type Filters,
+  type Filters, type Span,
 } from '../lib/analyze.ts';
 import { createModel, type Cell, type Column, type DashboardData } from '../lib/data.ts';
 import { byId as $, el, select } from '../lib/dom.ts';
-import { formatCell, formatHeadline, formatNumber, measureName } from '../lib/format.ts';
+import { formatCell, formatHeadline, formatNumber, measureName, partialNote } from '../lib/format.ts';
+import { followLinks, fromLink, readLink, writeLink } from '../lib/link.ts';
 import { setupTheme } from '../lib/theme.ts';
 import { drawColumns } from './chart.ts';
 
@@ -17,6 +18,7 @@ const PAGE_SIZE = 100;
 
 let redraw = () => {};
 
+const measureKey = (m?: Column) => m?.key ?? 'records';
 const isNumber = (c: Column) => ['money', 'number', 'percent'].includes(c.type);
 
 interface Facet {
@@ -29,11 +31,15 @@ function start(data: DashboardData) {
   const model = createModel(data);
   const { rows, columns, measures, dimensions, date, currency } = model;
   const codes = currencies(model);
-  const filters: Filters = { period: 'all', currency: codes[0], values: {} };
+  const link = readLink();
+  // This page is for finding records, so it opens with all of them.
+  const filters: Filters = { period: 'all', currency: fromLink(link, 'currency', codes, codes[0]), values: {} };
   const facets: Facet[] = [];
-  let measure: Column | undefined = measures[0];
+  const choices = [...measures.slice(0, MAX_FIGURES - 1), undefined];
+  let measure = choices[choices.map(measureKey).indexOf(fromLink(link, 'measure', choices.map(measureKey), measureKey(measures[0])))];
+  let span: Span | undefined;
   let sort: { column: Column; descending: boolean } | null = null;
-  let query = '';
+  let query = link.get('search') ?? '';
   let page = 0;
   let found: Cell[][] = [];
   let chart: Chart | undefined;
@@ -41,9 +47,12 @@ function start(data: DashboardData) {
   function buildSelects() {
     const controls: HTMLElement[] = [];
     const periods = periodOptions(model);
-    if (periods.length) controls.push(select('Period', periods, (v) => { filters.period = v; update(); }));
+    if (periods.length) {
+      filters.period = fromLink(link, 'period', periods.map((p) => p.value), 'all');
+      controls.push(select('Period', periods, (v) => { filters.period = v; update(); }, filters.period));
+    }
     // No "all" option: amounts in different currencies cannot be added up.
-    if (codes.length > 1) controls.push(select(currency!.label, codes.map((c) => ({ value: c, label: c })), (v) => { filters.currency = v; update(); }));
+    if (codes.length > 1) controls.push(select(currency!.label, codes.map((c) => ({ value: c, label: c })), (v) => { filters.currency = v; update(); }, filters.currency));
     $('selects').replaceChildren(...controls);
   }
 
@@ -56,12 +65,13 @@ function start(data: DashboardData) {
       for (const row of rows) total.set(String(row[column.index]), (total.get(String(row[column.index])) ?? 0) + 1);
       values.sort((a, b) => total.get(b)! - total.get(a)!);
 
-      const facet: Facet = { column, chosen: new Set(), options: [] };
+      const facet: Facet = { column, chosen: new Set(link.getAll(column.key).filter((v) => values.includes(v))), options: [] };
       const list = el('div', { className: 'options' });
       for (const [i, value] of values.entries()) {
         const label = column.type === 'boolean' ? (value === 'true' ? 'Yes' : 'No') : value;
         const input = el('input', {
           type: 'checkbox',
+          checked: facet.chosen.has(value),
           onchange: () => {
             if (input.checked) facet.chosen.add(value);
             else facet.chosen.delete(value);
@@ -69,7 +79,7 @@ function start(data: DashboardData) {
           },
         });
         const count = el('span', { className: 'count' });
-        const row = el('label', { className: 'option', hidden: i >= FIRST_VALUES }, input, el('span', { className: 'name' }, label), count);
+        const row = el('label', { className: 'option', hidden: i >= FIRST_VALUES && !input.checked }, input, el('span', { className: 'name' }, label), count);
         facet.options.push({ value, label, input, count, row });
         list.append(row);
       }
@@ -137,8 +147,7 @@ function start(data: DashboardData) {
 
   /** The figures double as the switch for the chart below them. */
   function renderFigures() {
-    const list = [...measures.slice(0, MAX_FIGURES - 1), undefined];
-    $('figures').replaceChildren(...list.map((m) => {
+    $('figures').replaceChildren(...choices.map((m) => {
       const value = aggregate(found, m);
       const content = [
         el('span', { className: 'label' }, m ? measureName(m) : 'Records'),
@@ -151,6 +160,7 @@ function start(data: DashboardData) {
           measure = m;
           renderFigures();
           draw();
+          saveLink();
           $('figures').querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
         },
       }, ...content);
@@ -162,8 +172,11 @@ function start(data: DashboardData) {
   function draw() {
     chart?.destroy();
     chart = undefined;
-    const { step, points } = date ? trend(found, date, measure) : { step: 'day' as const, points: [] };
+    const { step, points } = date ? trend(found, date, measure, span) : { step: 'day' as const, points: [] };
+    const note = points.length < 2 ? '' : partialNote(points, step);
     $('timeline').hidden = points.length < 2;
+    $('note').hidden = !note;
+    $('note').textContent = note && `Pale: ${note[0].toLowerCase()}${note.slice(1)}`;
     if (points.length < 2) return;
     $('chart').setAttribute('aria-label', `${measureName(measure)} by ${step}. The records are in the table below.`);
     chart = drawColumns($<HTMLCanvasElement>('chart'), { points, step, measure, currency: filters.currency });
@@ -217,8 +230,20 @@ function start(data: DashboardData) {
     $<HTMLButtonElement>('next').disabled = page === pages - 1;
   }
 
+  function saveLink() {
+    const state: [string, string][] = [];
+    if (query) state.push(['search', query]);
+    if (filters.period !== 'all') state.push(['period', filters.period]);
+    if (filters.currency && filters.currency !== codes[0]) state.push(['currency', filters.currency]);
+    if (measure !== measures[0]) state.push(['measure', measureKey(measure)]);
+    for (const f of facets) for (const value of f.chosen) state.push([f.column.key, value]);
+    writeLink(state);
+  }
+
   function update() {
-    const base = searchRows(applyFilters(model, filters).rows, query);
+    const selection = applyFilters(model, filters);
+    span = selection.span;
+    const base = searchRows(selection.rows, query);
     found = base.filter((row) => passes(row));
     page = 0;
     renderFacets(base);
@@ -226,8 +251,10 @@ function start(data: DashboardData) {
     renderFigures();
     draw();
     renderTable();
+    saveLink();
   }
 
+  $<HTMLInputElement>('search').value = query;
   $<HTMLInputElement>('search').addEventListener('input', (e) => { query = (e.target as HTMLInputElement).value; update(); });
   $('prev').addEventListener('click', () => { page -= 1; renderTable(); });
   $('next').addEventListener('click', () => { page += 1; renderTable(); });
@@ -246,6 +273,7 @@ function start(data: DashboardData) {
   $('explorer').hidden = false;
   update();
   redraw = draw;
+  followLinks();
   document.fonts.ready.then(draw); // the canvas does not wait for the font by itself
 }
 

@@ -32,6 +32,8 @@ export interface Model {
   dimensions: Column[];
   date?: Column;
   currency?: Column;
+  /** The day when the data was read from the sheet. */
+  updated?: string;
 }
 
 /** Reads the field types once, so that the rest of the code works with roles and not with names. */
@@ -50,5 +52,6 @@ export function createModel(data: DashboardData): Model {
     dimensions: data.layout.dimensions.map(find).filter((c) => c !== undefined),
     date: find(data.layout.date),
     currency: find(data.layout.currency),
+    updated: data.dashboard.lastUpdated?.slice(0, 10),
   };
 }

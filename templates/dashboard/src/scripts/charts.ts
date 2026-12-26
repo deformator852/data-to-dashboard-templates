@@ -5,7 +5,7 @@ import {
 } from 'chart.js';
 import type { Point, Step } from '../lib/analyze.ts';
 import type { Column } from '../lib/data.ts';
-import { formatDate, formatNumber } from '../lib/format.ts';
+import { formatDate, formatNumber, formatPoint } from '../lib/format.ts';
 import { color } from '../lib/theme.ts';
 
 Chart.register(
@@ -85,6 +85,7 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
               borderColor: series,
               borderWidth: 2,
               borderJoinStyle: 'round',
+              segment: { borderDash: ({ p0DataIndex, p1DataIndex }) => (points[p0DataIndex].partial || points[p1DataIndex].partial ? [5, 5] : undefined) },
               backgroundColor: color('--series-1-fill'),
               fill: 'origin',
               pointRadius: points.length <= 31 ? 4 : 0,
@@ -120,8 +121,8 @@ export function drawChart(canvas: HTMLCanvasElement, { points, step, measure, cu
           padding: 10,
           callbacks: {
             title: ([item]) => {
-              const { label } = points[item.dataIndex];
-              return isLine ? formatDate(label, step) : label;
+              const point = points[item.dataIndex];
+              return isLine ? formatPoint(point, step) : point.label;
             },
             label: (item) => format(points[item.dataIndex].value ?? 0),
           },

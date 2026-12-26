@@ -1,5 +1,5 @@
 import type { Cell, Column } from './data.ts';
-import type { Step } from './analyze.ts';
+import type { Point, Step } from './analyze.ts';
 
 const LOCALE = 'en-US';
 
@@ -11,6 +11,17 @@ export function formatDate(iso: string, step: Step = 'day') {
   // UTC, so that the day never shifts with the reader's time zone.
   const text = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: 'UTC' }).format(new Date(iso));
   return step === 'week' ? `Week of ${text}` : text;
+}
+
+/** The name of a point on a chart over time. */
+export const formatPoint = (point: Point, step: Step) => `${formatDate(point.label, step)}${point.partial ? ' (incomplete)' : ''}`;
+
+/** Explains the points that are drawn differently. Empty when all of them are complete. */
+export function partialNote(points: Point[], step: Step): string {
+  const first = points[0]?.partial;
+  const last = points.length > 1 && points[points.length - 1].partial;
+  if (first && last) return `The first and the last ${step} are incomplete.`;
+  return first || last ? `The ${first ? 'first' : 'last'} ${step} is incomplete.` : '';
 }
 
 export const formatTimestamp = (iso: string) =>

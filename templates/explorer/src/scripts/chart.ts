@@ -1,7 +1,7 @@
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
 import type { Point, Step } from '../lib/analyze.ts';
 import type { Column } from '../lib/data.ts';
-import { formatDate, formatNumber } from '../lib/format.ts';
+import { formatDate, formatNumber, formatPoint } from '../lib/format.ts';
 import { color } from '../lib/theme.ts';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
@@ -25,8 +25,10 @@ export function drawColumns(canvas: HTMLCanvasElement, { points, step, measure, 
       labels: points.map((p) => p.label),
       datasets: [{
         data: points.map((p) => p.value),
-        backgroundColor: color('--accent'),
+        backgroundColor: points.map((p) => (p.partial ? color('--tint') : color('--accent'))),
         hoverBackgroundColor: color('--accent-hover'),
+        borderColor: color('--accent'),
+        borderWidth: points.map((p) => (p.partial ? 1 : 0)),
         borderRadius: 3,
         categoryPercentage: 1,
         barPercentage: 0.82,
@@ -64,7 +66,7 @@ export function drawColumns(canvas: HTMLCanvasElement, { points, step, measure, 
           bodyFont: font,
           padding: 10,
           callbacks: {
-            title: ([item]) => formatDate(points[item.dataIndex].label, step),
+            title: ([item]) => formatPoint(points[item.dataIndex], step),
             label: (item) => formatNumber(points[item.dataIndex].value ?? 0, measure, currency),
           },
         },

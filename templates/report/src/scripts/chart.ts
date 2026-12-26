@@ -1,7 +1,7 @@
 import { CategoryScale, Chart, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
 import type { Point, Step } from '../lib/analyze.ts';
 import type { Column } from '../lib/data.ts';
-import { formatDate, formatNumber } from '../lib/format.ts';
+import { formatDate, formatNumber, formatPoint } from '../lib/format.ts';
 import { color } from '../lib/theme.ts';
 
 Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -30,6 +30,7 @@ export function drawLine(canvas: HTMLCanvasElement, { points, step, measure, cur
         borderColor: accent,
         borderWidth: 2.5,
         borderJoinStyle: 'round',
+        segment: { borderDash: ({ p0DataIndex, p1DataIndex }) => (points[p0DataIndex].partial || points[p1DataIndex].partial ? [5, 5] : undefined) },
         pointRadius: points.length <= 31 ? 4 : 0,
         pointHoverRadius: 6,
         pointBackgroundColor: accent,
@@ -70,7 +71,7 @@ export function drawLine(canvas: HTMLCanvasElement, { points, step, measure, cur
           bodyFont: font,
           padding: 10,
           callbacks: {
-            title: ([item]) => formatDate(points[item.dataIndex].label, step),
+            title: ([item]) => formatPoint(points[item.dataIndex], step),
             label: (item) => formatNumber(points[item.dataIndex].value ?? 0, measure, currency),
           },
         },

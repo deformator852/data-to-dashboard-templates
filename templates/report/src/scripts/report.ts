@@ -1,12 +1,13 @@
 // Builds the report from data.json. Nothing here knows the names of the columns: what to show follows from the types.
 import type { Chart } from 'chart.js';
 import {
-  aggregate, applyFilters, breakdown, currencies, periodOptions, trend,
-  type Filters, type Point, type Step,
+  aggregate, applyFilters, breakdown, currencies, defaultPeriod, periodOptions, trend,
+  type Filters, type Point, type Span, type Step,
 } from '../lib/analyze.ts';
 import { createModel, type Cell, type Column, type DashboardData } from '../lib/data.ts';
 import { byId as $, el, select, watchOverflow } from '../lib/dom.ts';
-import { formatCell, formatDate, formatHeadline, formatNumber, measureName } from '../lib/format.ts';
+import { formatCell, formatDate, formatHeadline, formatNumber, formatPoint, measureName, partialNote } from '../lib/format.ts';
+import { followLinks, fromLink, readLink, writeLink } from '../lib/link.ts';
 import { setupTheme } from '../lib/theme.ts';
 import { drawLine } from './chart.ts';
 
@@ -16,6 +17,8 @@ const MORE_RECORDS = 100;
 const PRINT_MAX_COLUMNS = 8; // a wider table does not fit on paper
 
 let redraw = () => {};
+
+const measureKey = (m?: Column) => m?.key ?? 'records';
 
 const isNumber = (c: Column) => ['money', 'number', 'percent'].includes(c.type);
 
@@ -29,9 +32,13 @@ function start(data: DashboardData) {
   const model = createModel(data);
   const { rows, columns, measures, dimensions, date, currency } = model;
   const codes = currencies(model);
-  const filters: Filters = { period: 'all', currency: codes[0], values: {} };
+  const enough = rows.length >= PERIOD_MIN_ROWS;
+  const opening = enough ? defaultPeriod(model, codes[0]) : 'all';
+  const link = readLink();
+  const filters: Filters = { period: opening, currency: fromLink(link, 'currency', codes, codes[0]), values: {} };
   let measure: Column | undefined = measures[0];
   let current: Cell[][] = [];
+  let span: Span | undefined;
   let shown = FIRST_RECORDS;
   let chart: Chart | undefined;
   let line: { canvas: HTMLCanvasElement; points: Point[]; step: Step } | undefined;
@@ -44,15 +51,20 @@ function start(data: DashboardData) {
     const controls: HTMLElement[] = [];
     const choices = [...measures, undefined];
     if (measures.length) {
+      const keys = choices.map(measureKey);
+      measure = choices[keys.indexOf(fromLink(link, 'measure', keys, measureKey(measure)))];
       controls.push(select('Report on', choices.map((m, i) => ({ value: String(i), label: measureName(m) })), (v) => {
         measure = choices[Number(v)];
         update();
-      }));
+      }, String(choices.indexOf(measure))));
     }
-    const periods = rows.length >= PERIOD_MIN_ROWS ? periodOptions(model) : [];
-    if (periods.length) controls.push(select('Period', periods, (v) => { filters.period = v; update(); }));
+    const periods = enough ? periodOptions(model) : [];
+    if (periods.length) {
+      filters.period = fromLink(link, 'period', periods.map((p) => p.value), opening);
+      controls.push(select('Period', periods, (v) => { filters.period = v; update(); }, filters.period));
+    }
     // No "all" option: amounts in different currencies cannot be added up.
-    if (codes.length > 1) controls.push(select(currency!.label, codes.map((c) => ({ value: c, label: c })), (v) => { filters.currency = v; update(); }));
+    if (codes.length > 1) controls.push(select(currency!.label, codes.map((c) => ({ value: c, label: c })), (v) => { filters.currency = v; update(); }, filters.currency));
     $('filters').replaceChildren(...controls);
     $('filters').hidden = !controls.length;
   }
@@ -101,7 +113,7 @@ function start(data: DashboardData) {
   function trendPart() {
     line = undefined;
     if (!date) return [];
-    const { step, points } = trend(current, date, measure);
+    const { step, points } = trend(current, date, measure, span);
     if (points.length < 2) return [];
     const canvas = el('canvas');
     canvas.setAttribute('role', 'img');
@@ -109,13 +121,14 @@ function start(data: DashboardData) {
     const title = measure?.chartTitle ?? `${measureName(measure)} by ${step}`;
     canvas.setAttribute('aria-label', `${title}. The values are in the table below the chart.`);
     const highest = points.reduce((a, b) => ((b.value ?? -Infinity) > (a.value ?? -Infinity) ? b : a));
-    const note = [measure?.chartTitle && `By ${step}.`, measure?.description, `Highest: ${formatDate(highest.label, step)}, ${format(highest.value)}.`];
+    const incomplete = partialNote(points, step);
+    const note = [measure?.chartTitle && `By ${step}.`, measure?.description, `Highest: ${formatDate(highest.label, step)}, ${format(highest.value)}.`, incomplete && `Dashed: ${incomplete[0].toLowerCase()}${incomplete.slice(1)}`];
     return [part(title, note.filter(Boolean).join(' '),
       el('div', { className: 'plot' }, canvas),
       el('details', {}, el('summary', {}, 'View as table'), el('div', { className: 'table-scroll short' },
         el('table', {},
           el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, date.label), el('th', { scope: 'col', className: 'num' }, measureName(measure)))),
-          el('tbody', {}, ...points.map((p) => el('tr', {}, el('td', {}, formatDate(p.label, step)), el('td', { className: 'num' }, format(p.value)))))))))];
+          el('tbody', {}, ...points.map((p) => el('tr', {}, el('td', {}, formatPoint(p, step)), el('td', { className: 'num' }, format(p.value)))))))))];
   }
 
   /** A ranking: the bars are part of the table, so the numbers are always next to them. */
@@ -192,6 +205,7 @@ function start(data: DashboardData) {
   function update() {
     const selection = applyFilters(model, filters);
     current = selection.rows;
+    span = selection.span;
     shown = FIRST_RECORDS;
     renderLead(selection.previous);
     $('parts').replaceChildren(...(current.length ? [
@@ -201,6 +215,11 @@ function start(data: DashboardData) {
     ] : []));
     draw();
     renderRecords();
+    const state: [string, string][] = [];
+    if (filters.period !== opening) state.push(['period', filters.period]);
+    if (filters.currency && filters.currency !== codes[0]) state.push(['currency', filters.currency]);
+    if (measure !== measures[0]) state.push(['measure', measureKey(measure)]);
+    writeLink(state);
   }
 
   $('more').addEventListener('click', () => { shown += MORE_RECORDS; renderRecords(); });
@@ -211,6 +230,7 @@ function start(data: DashboardData) {
   $('report').hidden = false;
   update();
   redraw = draw;
+  followLinks();
   document.fonts.ready.then(draw); // the canvas does not wait for the font by itself
 
   // Paper is white: print the light theme, then go back.

@@ -17,6 +17,8 @@ export interface Filters {
 export interface Point {
   label: string;
   value: number | null;
+  /** The data covers only a part of this day, week, month or year, so a low total is not a fall. */
+  partial?: boolean;
 }
 
 /** Sum or average of a measure. Without a measure it is the number of rows. */
@@ -93,6 +95,26 @@ export interface Selection {
   rows: Cell[][];
   /** The period of the same length right before, if the data covers it completely. */
   previous: Cell[][] | null;
+  /** The days that the data covers completely. Without `from` it starts with the first record. */
+  span?: Span;
+}
+
+export interface Span {
+  from?: number;
+  to: number;
+}
+
+/**
+ * The last day that is over and has all its records. After the last record, a pause no longer than the longest one
+ * before it is normal: a list of a few projects has no gap in November because nothing started after the 20th.
+ */
+function coveredUntil({ rows, updated }: Model, date: Column, max: number): number {
+  const today = updated ? toDay(updated) : max + 1;
+  if (today <= max) return today === max ? max - 1 : max; // later dates are plans
+  const days = [...new Set(rows.map((row) => row[date.index]).filter((v) => typeof v === 'string'))].map(toDay).sort((a, b) => a - b);
+  let pause = 1;
+  for (let i = 1; i < days.length; i += 1) pause = Math.max(pause, days[i] - days[i - 1]);
+  return Math.min(today - 1, max + pause - 1);
 }
 
 export function applyFilters(model: Model, filters: Filters): Selection {
@@ -102,8 +124,10 @@ export function applyFilters(model: Model, filters: Filters): Selection {
   const matching = model.rows.filter((row) => checks.every(([i, v]) => row[i] !== null && String(row[i]) === v));
 
   const range = dateRange(model);
-  const bounds = range && periodBounds(filters.period, range.max);
-  if (!date || !range || !bounds) return { rows: matching, previous: null };
+  if (!date || !range) return { rows: matching, previous: null };
+  const bounds = periodBounds(filters.period, range.max);
+  const covered = coveredUntil(model, date, range.max);
+  if (!bounds) return { rows: matching, previous: null, span: { to: covered } };
 
   const between = (from: number, to: number) =>
     matching.filter((row) => {
@@ -115,7 +139,24 @@ export function applyFilters(model: Model, filters: Filters): Selection {
   const [from, to] = bounds;
   const length = to - from + 1;
   const comparable = filters.period.startsWith('last:') && range.min <= from - length;
-  return { rows: between(from, to), previous: comparable ? between(from - length, from - 1) : null };
+  return {
+    rows: between(from, to),
+    previous: comparable ? between(from - length, from - 1) : null,
+    // The last days end with the data itself, a year can cut it off.
+    span: { from, to: to === range.max ? covered : Math.min(to, covered) },
+  };
+}
+
+const MIN_COMPARED = 10;
+
+/** The period to open with: the shortest one that has enough records to compare with the days before, or else everything. */
+export function defaultPeriod(model: Model, currency?: string): string {
+  const options = periodOptions(model).map((o) => o.value);
+  return ['last:30', 'last:90'].find((period) => {
+    if (!options.includes(period)) return false;
+    const { rows, previous } = applyFilters(model, { period, currency, values: {} });
+    return previous && Math.min(rows.length, previous.length) >= MIN_COMPARED;
+  }) ?? 'all';
 }
 
 export type Step = 'day' | 'week' | 'month' | 'year';
@@ -134,7 +175,7 @@ function nextBucket(start: number, step: Step): number {
 }
 
 /** Values over time. Picks days, weeks, months or years so that the line stays readable. */
-export function trend(rows: Cell[][], date: Column, measure?: Column): { step: Step; points: Point[] } {
+export function trend(rows: Cell[][], date: Column, measure?: Column, covered?: Span): { step: Step; points: Point[] } {
   const dated = rows.filter((r) => typeof r[date.index] === 'string').map((row) => ({ row, day: toDay(row[date.index] as string) }));
   if (!dated.length) return { step: 'day', points: [] };
   let min = Infinity;
@@ -162,6 +203,12 @@ export function trend(rows: Cell[][], date: Column, measure?: Column): { step: S
       // Nothing sold in a week is a real zero, but an average of nothing is a gap.
       const empty = measure?.aggregate === 'average' ? null : 0;
       points.push({ label: toIso(start), value: group.length ? aggregate(group, measure) : empty });
+    }
+    // An average of a few days is still an average. A total of a few days only looks like a fall.
+    if (covered && measure?.aggregate !== 'average') {
+      const last = points[points.length - 1];
+      if (nextBucket(toDay(last.label), step) - 1 > covered.to) last.partial = true;
+      if (covered.from !== undefined && toDay(points[0].label) < covered.from) points[0].partial = true;
     }
     return { step, points };
   }

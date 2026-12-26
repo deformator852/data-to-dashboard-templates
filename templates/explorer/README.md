@@ -12,6 +12,6 @@ Requires Node 26, pinned in `.node-version` at the repo root. The data contract 
 
 | File | Purpose |
 |---|---|
-| `src/lib/` | Shared by all templates: data model, calculations, formatting, theme |
+| `src/lib/` | Shared by all templates: data model, calculations, formatting, link, theme |
 | `src/scripts/explorer.ts` | Builds the page, filters, table and record |
 | `src/scripts/chart.ts` | The columns over time |

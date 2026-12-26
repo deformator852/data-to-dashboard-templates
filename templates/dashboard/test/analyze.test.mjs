@@ -2,8 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aggregate, applyFilters, breakdown, currencies, periodOptions, searchRows, sortRows, trend } from '../src/lib/analyze.ts';
+import { aggregate, applyFilters, breakdown, currencies, defaultPeriod, periodOptions, searchRows, sortRows, trend } from '../src/lib/analyze.ts';
 import { createModel } from '../src/lib/data.ts';
+import { partialNote } from '../src/lib/format.ts';
+import { fromLink } from '../src/lib/link.ts';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const example = JSON.parse(read('../src/data/data.json'));
@@ -104,4 +106,73 @@ test('currencies: the most frequent first, none without the column', () => {
   assert.equal(codes.length, 3);
   assert.ok(count(codes[0]) >= count(codes[1]) && count(codes[1]) >= count(codes[2]));
   assert.deepEqual(currencies(small), []);
+});
+
+/** One sale of 1 on every day from `from` to `to`, read from the sheet on `updated`. */
+function daily(from, to, updated, aggregate = 'sum') {
+  const rows = [];
+  for (let day = Date.parse(from); day <= Date.parse(to); day += 86_400_000) rows.push([new Date(day).toISOString().slice(0, 10), 1]);
+  return createModel({
+    schemaVersion: 1, dashboard: { lastUpdated: `${updated}T06:00:00.000Z` }, layout: { date: 'f1', measure: 'f2', dimensions: [] },
+    fields: [{ key: 'f1', label: 'D', type: 'date' }, { key: 'f2', label: 'A', type: 'number', aggregate }], rows,
+  });
+}
+const line = (m, period = 'all') => {
+  const { rows, span } = applyFilters(m, { period, values: {} });
+  return trend(rows, m.date, m.measures[0], span);
+};
+const partial = (m, period) => line(m, period).points.flatMap((p, i, all) => (p.partial ? [i === 0 ? 'first' : i === all.length - 1 ? 'last' : i] : []));
+
+test('a month that is not over is marked and does not look like a fall', () => {
+  assert.equal(line(daily('2024-01-01', '2026-12-10', '2026-12-11')).step, 'month');
+  assert.deepEqual(partial(daily('2024-01-01', '2026-12-10', '2026-12-11')), ['last']);
+  assert.deepEqual(partial(daily('2024-01-01', '2026-11-30', '2026-12-11')), [], 'November is complete');
+  assert.deepEqual(partial(daily('2024-01-01', '2026-11-30', '2026-11-30')), ['last'], 'its last day is not over');
+  assert.deepEqual(partial(daily('2024-01-01', '2026-12-10', '2026-12-11', 'average')), [], 'an average does not fall');
+  assert.deepEqual(partial(large), [], 'the demo ends with a full month');
+});
+
+test('a normal pause after the last record does not make a month incomplete', () => {
+  assert.deepEqual(partial(small), [], 'a few projects, the last one in November, read in December');
+  const only = (m, keep) => ({ ...m, rows: m.rows.filter(([day]) => keep(new Date(day))) });
+  // October 2026 ends with a Saturday.
+  const workdays = (updated) => only(daily('2024-01-01', '2026-10-30', updated), (d) => d.getUTCDay() % 6 !== 0);
+  assert.deepEqual(partial(workdays('2026-11-02')), []);
+  assert.deepEqual(partial(workdays('2026-10-31')), ['last'], 'October is not over');
+  assert.deepEqual(partial(daily('2024-01-01', '2026-11-12', '2026-12-11')), ['last'], 'daily sales that stop are missing data');
+});
+
+test('today and the edges of a period are marked too', () => {
+  const m = daily('2025-01-01', '2026-12-10', '2026-12-10'); // a Thursday
+  assert.deepEqual(partial(m, 'last:30'), ['last'], 'today is not over');
+  assert.deepEqual(partial(daily('2025-01-01', '2026-12-10', '2026-12-11'), 'last:30'), []);
+  assert.equal(line(m, 'last:90').step, 'week');
+  assert.deepEqual(partial(m, 'last:90'), ['first', 'last']);
+  assert.deepEqual(partial(m, 'year:2025'), ['first', 'last'], '2025 starts and ends in the middle of a week');
+});
+
+test('the note says which points are incomplete', () => {
+  const p = (...marks) => marks.map((partial) => ({ label: '2026-01-01', value: 1, ...(partial ? { partial } : {}) }));
+  assert.equal(partialNote(p(0, 0, 0), 'month'), '');
+  assert.equal(partialNote(p(0, 0, 1), 'month'), 'The last month is incomplete.');
+  assert.equal(partialNote(p(1, 0, 0), 'week'), 'The first week is incomplete.');
+  assert.equal(partialNote(p(1, 0, 1), 'week'), 'The first and the last week are incomplete.');
+  assert.equal(partialNote([], 'day'), '');
+});
+
+test('the page opens with the last days if there is something to compare', () => {
+  assert.equal(defaultPeriod(large, currencies(large)[0]), 'last:30');
+  assert.equal(defaultPeriod(small), 'all');
+  assert.equal(defaultPeriod(daily('2026-11-01', '2026-12-10', '2026-12-11')), 'all', 'the 30 days before are not covered');
+  // Four sales a month: 30 days have too few, 90 days have enough.
+  const rare = daily('2026-01-01', '2026-12-31', '2027-01-01');
+  assert.equal(defaultPeriod({ ...rare, rows: rare.rows.filter((_, i) => i % 7 === 0) }), 'last:90');
+  assert.equal(defaultPeriod({ ...rare, rows: rare.rows.filter((_, i) => i % 30 === 0) }), 'all');
+});
+
+test('a link only sets what the sheet still has', () => {
+  const link = new URLSearchParams('period=last%3A90&f8=Atlantis');
+  assert.equal(fromLink(link, 'period', ['all', 'last:90'], 'all'), 'last:90');
+  assert.equal(fromLink(link, 'f8', ['Europe'], ''), '');
+  assert.equal(fromLink(link, 'measure', ['f2'], 'f2'), 'f2');
 });

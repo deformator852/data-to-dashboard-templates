@@ -16,6 +16,10 @@ Copy the link and paste it into `templateUrl` in the **Settings** node, then run
 
 Every template has a light and a dark theme. It follows the visitor's system, and a button switches it. All screenshots show synthetic data.
 
+- **What is new comes first.** `dashboard` and `report` open with the last 30 days compared with the 30 days before, or with 90 days if there are few records. "All dates" is one click away. Small tables and `explorer` open with everything.
+- **No false falls.** A month, week or day that is not complete is drawn dashed or pale, with a note.
+- **Links keep the filters.** Choose filters, copy the address from the browser and send it: the other person sees the same view.
+
 ### dashboard
 
 [Live demo](https://deformator852.github.io/data-to-dashboard-templates/dashboard/)
