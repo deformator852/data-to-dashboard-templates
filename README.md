@@ -4,6 +4,8 @@ Website templates for the n8n workflow that turns a Google Sheet into a dashboar
 
 ## Choose a template
 
+**[Try all templates live](https://deformator852.github.io/data-to-dashboard-templates/)** with 5,000 synthetic records.
+
 Copy the link and paste it into `templateUrl` in the **Settings** node, then run the workflow. The site keeps its address.
 
 | Template | Good for | Link for `templateUrl` |
@@ -16,6 +18,8 @@ Every template has a light and a dark theme. It follows the visitor's system, an
 
 ### dashboard
 
+[Live demo](https://deformator852.github.io/data-to-dashboard-templates/dashboard/)
+
 | Light | Dark |
 |---|---|
 | ![Dashboard template, light](templates/dashboard/screenshots/large.png) | ![Dashboard template, dark](templates/dashboard/screenshots/large-dark.png) |
@@ -24,11 +28,15 @@ It adapts to the sheet: [the same template with 12 projects and 5 columns](templ
 
 ### report
 
+[Live demo](https://deformator852.github.io/data-to-dashboard-templates/report/)
+
 | Light | Dark |
 |---|---|
 | ![Report template, light](templates/report/screenshots/large.png) | ![Report template, dark](templates/report/screenshots/large-dark.png) |
 
 ### explorer
+
+[Live demo](https://deformator852.github.io/data-to-dashboard-templates/explorer/)
 
 | Light | Dark |
 |---|---|
@@ -67,6 +75,8 @@ Rules for all templates:
 - Plain CSS only: custom properties, Flexbox, Grid, media queries. No Tailwind.
 - React only for components that need it. One charting library per template.
 
+A push to `main` also publishes the live demo (`.github/workflows/demo.yml`).
+
 ⚠️ The workflow downloads `releases/` on every run, so a push to `main` reaches all users of a template. A breaking change needs a new file name (`.v2.json`), and the old file has to stay.
 
 ## Development
@@ -76,7 +86,7 @@ You need Node 26 (`.node-version`).
 ```sh
 make install         # TEMPLATE=dashboard by default
 make dev             # http://localhost:4321
-make demo            # all templates with 5,000 synthetic records, http://localhost:4300
+make demo            # the live demo on http://localhost:4300
 make build
 make pack            # after any change
 make test

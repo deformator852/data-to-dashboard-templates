@@ -30,6 +30,7 @@ for (const name of templates) {
   console.log(`built ${name}`);
 }
 
+const RELEASES = 'https://raw.githubusercontent.com/deformator852/data-to-dashboard-templates/main/releases/';
 const ABOUT = {
   dashboard: 'An overview at a glance: key numbers, charts, filters and a table.',
   report: 'A page to read, print or save as a PDF.',
@@ -38,9 +39,9 @@ const ABOUT = {
 writeFileSync(join(out, 'index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex, nofollow">
 <title>Dashboard templates</title>
-<style>:root{color-scheme:light dark}body{max-width:40rem;margin:3rem auto;padding:0 1rem;font:1.0625rem/1.5 system-ui,sans-serif}li{margin:1rem 0}a{font-weight:600}</style></head>
-<body><h1>Dashboard templates</h1><p>The same 5,000 synthetic sales orders in every template.</p>
-<ul>${templates.map((t) => `<li><a href="${base}${t}/">${t}</a><br>${ABOUT[t] ?? ''}</li>`).join('')}</ul></body></html>
+<style>:root{color-scheme:light dark}body{max-width:40rem;margin:3rem auto;padding:0 1rem;font:1.0625rem/1.5 system-ui,sans-serif}li{margin:1rem 0}a{font-weight:600}code{font-size:.8125rem;overflow-wrap:anywhere}</style></head>
+<body><h1>Dashboard templates</h1><p>The same 5,000 synthetic sales orders in every template. To use a template, copy the link below its name into <code>templateUrl</code> in the Settings node of the workflow.</p>
+<ul>${templates.map((t) => `<li><a href="${base}${t}/">${t}</a><br>${ABOUT[t] ?? ''}<br><code>${RELEASES}${t}.v1.json</code></li>`).join('')}</ul></body></html>
 `);
 
 if (process.argv.includes('--serve')) {
